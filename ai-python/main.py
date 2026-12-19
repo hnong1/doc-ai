@@ -31,7 +31,7 @@ TASKS = {
     "question": "Answer the user's question using the document. If the answer is absent, say so.",
     "summary": "Summarize the document in a few concise bullet points.",
     "details": "Extract the important facts, such as names, dates, deadlines, and amounts when present.",
-    "actions": "List actionable next steps supported by the document. Note any explicit deadlines.",
+    "actions": "Return up to three one-line action items directly supported by the document, with deadlines when stated.",
 }
 
 
@@ -210,7 +210,7 @@ def analyze_text(text: str, task: AnalysisRequest) -> str:
             f"{url}/chat/completions",
             headers=headers,
             json={"model": os.getenv("LLM_MODEL", "qwen2.5:3b"), "messages": messages,
-                  "max_tokens": 450, "temperature": 0},
+                  "max_tokens": 64 if task.operation == "actions" else 200, "temperature": 0},
             timeout=httpx.Timeout(120, connect=5),
         )
         response.raise_for_status()
