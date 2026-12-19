@@ -1,6 +1,6 @@
-// src/utils/auth.ts
+const API_BASE = process.env.REACT_APP_AUTH_API_URL || "http://localhost:5050/api";
 export async function register(email: string, password: string) {
-  const res = await fetch("http://localhost:6011/api/auth/register", {
+  const res = await fetch(`${API_BASE}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -12,7 +12,7 @@ export async function register(email: string, password: string) {
 }
 
 export async function login(email: string, password: string) {
-  const res = await fetch("http://localhost:6011/api/auth/login", {
+  const res = await fetch(`${API_BASE}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
