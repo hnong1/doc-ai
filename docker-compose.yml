@@ -1,32 +1,52 @@
 services:
-  ai:
-    build:
-      context: ./ai-python
-    ports:
-      - "8000:8000"
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    user: root
+    command: "-jar DynamoDBLocal.jar -sharedDb -dbPath ./data"
     volumes:
-      - ./ai-python:/app
-    command: uvicorn main:app --host 0.0.0.0 --port 8000
-    restart: unless-stopped
+      - dynamodb-data:/home/dynamodblocal/data
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+
+  ai:
+    build: ./ai-python
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_DEFAULT_REGION: us-east-1
+      DYNAMODB_ENDPOINT_URL: http://dynamodb:8000
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      - dynamodb
+    restart: on-failure
 
   api:
-    build:
-      context: ./api
+    build: ./api
     ports:
-      - "5050:5000"   # Host port changed to 5050 to avoid conflicts
-    volumes:
-      - ./api:/app
-    command: npm start
-    restart: unless-stopped
+      - "127.0.0.1:5050:5000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/doc-ai
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     depends_on:
-      - ai
+      - mongo
+    restart: on-failure
 
   frontend:
-    image: nginx:alpine
-    volumes:
-      - ./frontend/public:/usr/share/nginx/html:ro
+    build: ./frontend
     ports:
-      - "3000:80"
-    restart: unless-stopped
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api
+      - ai
+
+volumes:
+  dynamodb-data:
+  mongo-data:

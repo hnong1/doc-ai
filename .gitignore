@@ -11,3 +11,8 @@ frontend/dist/
 **/dist/
 
 .env
+
+# Local build output and Python environment
+frontend/build/
+__pycache__/
+.venv/
